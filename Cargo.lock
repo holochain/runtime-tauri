@@ -2949,6 +2949,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "hc_seed_bundle"
+version = "0.9.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "00cc94233bd4ef9b2f33a0967b0eed9349c8af952d3469b7e951075c0efea058"
+dependencies = [
+ "futures",
+ "one_err",
+ "rmp-serde",
+ "rmpv",
+ "serde",
+ "serde_bytes",
+ "sodoken",
+ "tokio",
+]
+
+[[package]]
 name = "hdi"
 version = "0.8.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3194,7 +3210,7 @@ dependencies = [
  "kitsune2_api",
  "kitsune2_core",
  "lair_keystore",
- "lair_keystore_api",
+ "lair_keystore_api 0.7.1",
  "mockall",
  "moka",
  "mr_bundle",
@@ -3240,7 +3256,7 @@ dependencies = [
  "holochain_keystore",
  "holochain_types",
  "kitsune2_api",
- "lair_keystore_api",
+ "lair_keystore_api 0.9.0",
  "log",
  "reqwest 0.12.28",
  "rustls",
@@ -4742,7 +4758,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a04faca57c47cf2c233f65acff450dbc2efbce2fdbae1bb86f85cb4d76461cf5"
 dependencies = [
  "clap",
- "lair_keystore_api",
+ "lair_keystore_api 0.7.1",
  "pretty_assertions",
  "rpassword",
  "rusqlite",
@@ -4759,7 +4775,32 @@ checksum = "ad5c2a6ab008de723eab991d548a6823b8a51371ecec26910721e987b7ece1de"
 dependencies = [
  "base64 0.22.1",
  "dunce",
- "hc_seed_bundle",
+ "hc_seed_bundle 0.7.1",
+ "lru 0.17.0",
+ "nanoid 0.5.0",
+ "once_cell",
+ "one_err",
+ "rcgen",
+ "serde",
+ "serde_json",
+ "tokio",
+ "toml 1.1.3+spec-1.1.0",
+ "tracing",
+ "url",
+ "winapi",
+ "yaml_serde",
+ "zeroize",
+]
+
+[[package]]
+name = "lair_keystore_api"
+version = "0.9.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "034b7668179eb525ce13ca7891c1df4ebd85c6dc02625b208471e10cc9d384ea"
+dependencies = [
+ "base64 0.22.1",
+ "dunce",
+ "hc_seed_bundle 0.9.0",
  "lru 0.17.0",
  "nanoid 0.5.0",
  "once_cell",
@@ -8839,7 +8880,7 @@ dependencies = [
  "holochain-conductor-runtime",
  "holochain_types",
  "jni 0.22.4",
- "lair_keystore_api",
+ "lair_keystore_api 0.9.0",
  "log",
  "ndk-context",
  "serde",
