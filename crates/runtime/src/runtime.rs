@@ -25,12 +25,12 @@ use lair_keystore_api::types::SharedLockedArray;
 use log::{debug, error};
 use std::path::PathBuf;
 use std::sync::{Arc, RwLock};
-use tokio::sync::broadcast;
+use tokio::sync::{broadcast, Mutex};
 
 /// Slim wrapper around holochain Conductor with calls wrapping AdminInterfaceApi requests
 #[derive(Clone)]
 pub struct Runtime {
-    conductor: ConductorHandle,
+    pub(crate) conductor: ConductorHandle,
 
     // --- Phase 3: controllable boot / hc-auth / restart-keeping-lair ---
     /// The lair keystore client, spawned in-proc *before* the conductor and
@@ -53,6 +53,9 @@ pub struct Runtime {
     hc_auth_status: Arc<RwLock<HcAuthStatus>>,
     hc_auth_agent_key: Arc<RwLock<Option<AgentPubKey>>>,
     hc_auth_raw_ed25519_b64url: Arc<RwLock<Option<String>>>,
+    /// Held for the whole of [`Runtime::update_app_coordinators`]: the
+    /// conductor does not support concurrent coordinator updates.
+    pub(crate) coordinator_update_lock: Arc<Mutex<()>>,
 }
 
 /// Boot parameters for [`Runtime::new_with_boot_config`] — the controllable-boot
@@ -248,6 +251,7 @@ impl Runtime {
             hc_auth_status: Arc::new(RwLock::new(hc_auth_status)),
             hc_auth_agent_key: Arc::new(RwLock::new(hc_auth_agent_key)),
             hc_auth_raw_ed25519_b64url: Arc::new(RwLock::new(hc_auth_raw_ed25519_b64url)),
+            coordinator_update_lock: Arc::new(Mutex::new(())),
         })
     }
 
@@ -628,7 +632,8 @@ impl Runtime {
     /// Re-runs the auth flow against the still-running keystore, injects the new
     /// material into `network`, and rebuilds the conductor on the same lair.
     /// Returns a NEW [`Runtime`] sharing this one's keystore/passphrase. Errors if
-    /// hc-auth was not configured at boot.
+    /// hc-auth was not configured at boot. Waits for a running
+    /// [`Runtime::update_app_coordinators`] to finish.
     pub async fn restart_with_hc_auth(
         &self,
         mut network: NetworkConfig,
@@ -640,6 +645,7 @@ impl Runtime {
             .clone()
             .ok_or_else(|| RuntimeError::HcAuth("hc-auth not configured".into()))?;
 
+        let _lock = self.coordinator_update_lock.lock().await;
         log::info!("hc-auth restart: shutting down conductor (lair stays up)");
         self.stop_conductor_only().await?;
 
@@ -684,6 +690,7 @@ impl Runtime {
             hc_auth_status: Arc::new(RwLock::new(result.status)),
             hc_auth_agent_key: Arc::new(RwLock::new(Some(result.agent_key))),
             hc_auth_raw_ed25519_b64url: Arc::new(RwLock::new(Some(result.raw_ed25519_b64url))),
+            coordinator_update_lock: self.coordinator_update_lock.clone(),
         })
     }
 
