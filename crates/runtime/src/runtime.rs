@@ -144,8 +144,6 @@ impl Runtime {
             error!("Failed to set default crypto provider for tls: {:?}", res);
         }
 
-        crate::check_data_root_path(&data_root_path)?;
-
         // Phase (a): spawn lair in-proc at `<data_root>/lair-keystore-config.yaml`
         // (the location holochain uses when `lair_root` is `None`).
         let keystore_config_path = data_root_path.join("lair-keystore-config.yaml");
@@ -940,6 +938,36 @@ mod test {
             .handle_request(Ok(AdminRequest::DumpConductorState))
             .await;
         assert!(res.is_ok());
+    }
+
+    /// An iOS app container's data root is far longer than a Unix socket path
+    /// allows (sun_path: 104 bytes on Apple platforms). The keystore binds no
+    /// socket, so such a root must boot; a check against the socket limit made
+    /// every iOS launch panic.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn boots_from_a_data_root_longer_than_a_socket_path() {
+        let tmp_dir = TempDir::new().unwrap();
+        let data_root = tmp_dir.path().join("a".repeat(150));
+        assert!(data_root.join("socket").as_os_str().len() > 108);
+
+        let runtime = Runtime::new(
+            Arc::new(Mutex::new(LockedArray::from(vec![0, 0, 0, 0]))),
+            RuntimeConfig {
+                data_root_path: data_root.clone(),
+                network: RuntimeNetworkConfig {
+                    bootstrap_url: Url2::try_parse("https://bootstrap.com").unwrap(),
+                    relay_url: Url2::try_parse("https://relay.com").unwrap(),
+                },
+            },
+        )
+        .await
+        .unwrap();
+
+        let res = AdminInterfaceApi::new(runtime.conductor)
+            .handle_request(Ok(AdminRequest::DumpConductorState))
+            .await;
+        assert!(res.is_ok());
+        assert!(!data_root.join("socket").exists());
     }
 
     #[tokio::test(flavor = "multi_thread")]
