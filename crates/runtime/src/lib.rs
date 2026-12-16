@@ -5,6 +5,9 @@
 //! It carries no host-framework or platform concerns: the Tauri integration
 //! lives in `tauri-plugin-holochain`, which is its only consumer here.
 
+mod lair_store_path;
+use lair_store_path::repair_lair_store_path;
+
 mod runtime;
 pub use runtime::*;
 
