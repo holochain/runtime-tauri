@@ -1,4 +1,5 @@
 use crate::hc_auth::{self, HcAuthConfig, HcAuthStatus};
+use crate::repair_lair_store_path;
 use crate::{
     AppInstallOutcome, ConductorError, RuntimeConfig, RuntimeError, RuntimeResult,
     DEVICE_SEED_LAIR_TAG,
@@ -149,6 +150,13 @@ impl Runtime {
         // Phase (a): spawn lair in-proc at `<data_root>/lair-keystore-config.yaml`
         // (the location holochain uses when `lair_root` is `None`).
         let keystore_config_path = data_root_path.join("lair-keystore-config.yaml");
+        // iOS can move the data root between launches, and the saved config
+        // still names the old store file (lair_store_path.rs).
+        if let Some(previous) = repair_lair_store_path(&keystore_config_path)? {
+            log::warn!(
+                "lair config named store file {previous:?}; repointed into {data_root_path:?}"
+            );
+        }
         let lair_client = holochain_keystore::lair_keystore::spawn_lair_keystore_in_proc(
             &keystore_config_path,
             passphrase.clone(),
