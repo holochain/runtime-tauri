@@ -62,7 +62,6 @@ pub fn app_paths(app_name: &'static str, author: &'static str) -> Result<AppPath
             user_network_config: root.join(USER_NETWORK_CONFIG_FILE),
         }
     };
-    holochain_conductor_runtime::check_data_root_path(&paths.holochain_dir)?;
     Ok(paths)
 }
 
